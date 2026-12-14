@@ -1,5 +1,6 @@
 // IT組工作資料：外判商與工程聯絡人清單
-import { esc, toast } from "../../../assets/js/common.js?v=20261103a";
+// 資料（包括聯絡人姓名及電話）不會寫在程式內：在頁面新增或編輯，全部以主密碼加密儲存。
+import { esc, toast, downloadCSV, todayId } from "../../../assets/js/common.js?v=202612141745";
 
 const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const ICON = {
@@ -8,28 +9,8 @@ const ICON = {
 };
 const KINDS = { phone: "電話", tech: "技術支援／師傅" };
 
-/** 第一次使用時的預設資料 */
-function defaultData() {
-  const row = (company, contact, phones, scope, note = "") => ({ id: uid(), company, contact, phones, scope, note });
-  const p = (number, label = "", kind = "phone") => ({ number, label, kind });
-  return {
-    items: [
-      row("Senco", "Stephen", [p("96240584")], "電腦軟硬件採購"),
-      row("力衡電腦", "施生", [p("96240584")], "內廣場音響 及 PA 系統"),
-      row("信興", "馮生", [p("68786665")], "Hall (禮堂) 音響工程"),
-      row("Provision", "Tony Cheung / LED 維修師傅", [p("60964620"), p("90392403", "師傅", "tech")], "LED WALL 維修與工程"),
-      row("Xenus", "Terrence", [p("53990822")], "IT 系統供應商"),
-      row("世紀科技", "Eddy", [p("97440320")], "科技支援"),
-      row("拉線工程", "Don Lau", [p("62283960")], "校園網絡拉線工程"),
-      row("HGC", "Gary", [p("97214214")], "網絡寬頻 ISP"),
-      row("Contex", "Celia Liu", [p("98737966")], "1樓活動區 LED Wall", "聯絡多在群組"),
-      row("動力國際", "黎生", [p("94903767")], "對講機系統維護"),
-      row("Library CEO", "Jack Hui", [p("3421-1917")], "圖書館系統 Activation Key 更新"),
-      row("Appraisal 網頁外判", "Tony Chan", [p("9316-3893")], "Appraisal 評核網頁維護"),
-      row("歐綠寶回收", "熱線", [p("60815096")], "舊電子產品與電腦回收"),
-    ],
-  };
-}
+/** 第一次使用時的預設資料（空白，由 IT組在頁面內新增並加密儲存） */
+function defaultData() { return { items: [] }; }
 
 const V = { q: "", data: null, api: null, editing: null, dialog: null };
 /**
@@ -55,6 +36,7 @@ function render(box, data, api) {
         <h2 class="cx-title"><span class="cx-title-icon">${ICON.phone}</span>外判商與工程聯絡人清單</h2>
         <div class="cx-tools">
           <input id="cx-q" type="search" class="cx-search" placeholder="過濾廠商名稱或項目…" value="${esc(V.q)}" autocomplete="off">
+          <button class="btn btn--small" type="button" data-cx-csv>匯出 CSV</button>
           <button class="btn btn--small btn--primary" type="button" data-cx-add>＋ 新增聯絡人</button>
         </div>
       </header>
@@ -69,11 +51,31 @@ function render(box, data, api) {
   q.addEventListener("input", () => { V.q = q.value; renderRows(); });
   if (hadFocus) { q.focus(); try { q.setSelectionRange(caret, caret); } catch { /* 部分瀏覽器不支援 */ } }
   box.querySelector("[data-cx-add]").addEventListener("click", () => openDialog(null));
+  box.querySelector("[data-cx-csv]").addEventListener("click", exportCSV);
   box.querySelector("#cx-rows").addEventListener("click", (e) => {
     if (e.target.closest("a")) return;   // 按電話號碼撥號，不打開編輯
     const tr = e.target.closest("tr[data-id]");
     if (tr) openDialog(tr.dataset.id);
   });
+  box.querySelector("#cx-rows").addEventListener("keydown", (e) => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr && e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDialog(tr.dataset.id); }
+  });
+}
+
+function exportCSV() {
+  const items = V.data.items || [];
+  if (!items.length) { toast("還未有聯絡人資料可匯出。", "error"); return; }
+  if (!confirm("匯出的 CSV 檔案沒有加密，請只在安全的電腦使用，用完後刪除。繼續？")) return;
+  downloadCSV(`外判商聯絡人_${todayId()}.csv`, [
+    ["服務項目 / 公司", "聯絡人", "電話號碼", "範疇", "備註"],
+    ...items.map((x) => {
+      const s = split(x);
+      const phones = (x.phones || []).filter((p) => p.number)
+        .map((p) => `${p.number}${p.label ? `（${p.label}）` : ""}`).join("；");
+      return [x.company || "", x.contact || "", phones, s.scope, s.note];
+    }),
+  ]);
 }
 
 function renderRows() {

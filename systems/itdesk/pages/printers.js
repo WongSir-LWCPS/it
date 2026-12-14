@@ -1,6 +1,6 @@
 // IT組工作資料：影印機及打印機
 // 資料（包括 IP、MAC、登入密碼）不會寫在程式內：第一次使用時由 Excel 匯入，之後在頁面修改，全部以主密碼加密儲存。
-import { esc, toast, loadXlsx } from "../../../assets/js/common.js?v=20261103a";
+import { esc, toast, loadXlsx, downloadCSV, todayId } from "../../../assets/js/common.js?v=202612141745";
 
 const uid = (p = "p") => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const FLOORS = ["地下", "1樓", "2樓", "3樓", "4樓", "5樓", "6樓", "7樓", "其他"];
@@ -40,6 +40,7 @@ function render(box, data, api) {
           </div>
           <input id="pr-q" type="search" class="cx-search" placeholder="過濾型號、位置、IP、Toner…" value="${esc(V.q)}" autocomplete="off">
           <button class="btn btn--small" type="button" data-pr-import>匯入 Excel</button>
+          <button class="btn btn--small" type="button" data-pr-csv>匯出 CSV</button>
           <button class="btn btn--small btn--primary" type="button" data-pr-add>＋ 新增</button>
         </div>
       </header>
@@ -54,11 +55,27 @@ function render(box, data, api) {
   box.querySelectorAll("[name=pr-view]").forEach((r) => r.addEventListener("change", () => { V.view = r.value; V.placing = null; renderView(); }));
   box.querySelector("[data-pr-add]").addEventListener("click", () => openDialog(null));
   box.querySelector("[data-pr-import]").addEventListener("click", () => box.querySelector("#pr-file").click());
+  box.querySelector("[data-pr-csv]").addEventListener("click", exportCSV);
   box.querySelector("#pr-file").addEventListener("change", importExcel);
   box.querySelector("#pr-map-file").addEventListener("change", uploadMap);
   box.querySelector("#pr-view").addEventListener("click", onViewClick);
+  box.querySelector("#pr-view").addEventListener("keydown", (e) => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr && e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDialog(tr.dataset.id); }
+  });
   box.querySelector("#pr-view").addEventListener("change", onViewChange);
   renderView();
+}
+
+function exportCSV() {
+  const items = V.data.items || [];
+  if (!items.length) { toast("還未有影印機資料可匯出。", "error"); return; }
+  if (!confirm("匯出的 CSV 檔案沒有加密，包括所有登入密碼。請只在安全的電腦使用，用完後刪除。繼續？")) return;
+  downloadCSV(`影印機及打印機_${todayId()}.csv`, [
+    ["型號", "簡稱", "樓層", "位置／房間", "Toner", "IP 位址", "MAC", "Login", "Password", "備註"],
+    ...items.map((x) => [x.model || "", x.alias || "", x.floor || "", x.room || "", x.toner || "",
+      x.ip || "", x.mac || "", x.login || "", x.password || "", x.note || ""]),
+  ]);
 }
 
 const matches = (x, q) => !q || [x.model, x.alias, x.floor, x.room, x.toner, x.ip, x.mac, x.login, x.note]

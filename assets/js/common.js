@@ -6,9 +6,9 @@ import {
 import {
   getFirestore, doc, getDoc, collection, query, where, getCountFromServer,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig, APP } from "./firebase-config.js?v=20261103a";
-import { startI18n, isEn, setLang, WEEKDAYS_EN, MONTHS_EN } from "./i18n.js?v=20261103a";
-import { SYSTEMS } from "./systems.js?v=20261103a";
+import { firebaseConfig, APP } from "./firebase-config.js?v=202612141745";
+import { startI18n, isEn, setLang, WEEKDAYS_EN, MONTHS_EN } from "./i18n.js?v=202612141745";
+import { SYSTEMS } from "./systems.js?v=202612141745";
 
 startI18n();
 
@@ -29,7 +29,7 @@ document.addEventListener("click", (e) => {
 });
 // 網址加上 #mine 時直接打開「我的申請」
 if (location.hash === "#mine") showTab("mine");   // module 程式執行時頁面已載入
-export { tr, t, isEn } from "./i18n.js?v=20261103a";
+export { tr, t, isEn } from "./i18n.js?v=202612141745";
 
 window.__commonLoaded = true;   // 給頁面的「載入時間過長」檢查用：程式檔已下載
 
@@ -335,8 +335,10 @@ export function timePicker(input, opts = {}) {
 /* ---------- 下載 CSV ---------- */
 export function downloadCSV(filename, rows) {
   const cell = (v) => {
-    const t = String(v ?? "");
-    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    let t = String(v ?? "");
+    // 防止 Excel 把開頭為 =、@、+、- 的內容當作公式執行（保留純數字如 -5）
+    if (/^[=@\t\r]/.test(t) || (/^[+-]/.test(t) && !/^[+-]\d+(?:\.\d+)?$/.test(t))) t = "'" + t;
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   const csv = "\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\n");
   const a = document.createElement("a");
@@ -512,7 +514,9 @@ function startPending() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPending(); });
 }
 
+let teardownDrawer = null;
 function setupDrawer(root, isAdmin, current, access = {}) {
+  teardownDrawer?.();
   const backdrop = document.createElement("div");
   backdrop.className = "drawer-backdrop";
   const drawer = document.createElement("nav");
@@ -542,16 +546,24 @@ function setupDrawer(root, isAdmin, current, access = {}) {
   const set = (open) => {
     drawer.classList.toggle("is-open", open);
     backdrop.classList.toggle("is-open", open);
-    btn.setAttribute("aria-expanded", String(open));
+    btn?.setAttribute("aria-expanded", String(open));
     document.body.classList.toggle("no-scroll", open);
     if (open) drawer.querySelector(".drawer-link")?.focus();
   };
-  btn.addEventListener("click", () => set(!drawer.classList.contains("is-open")));
+  btn?.addEventListener("click", () => set(!drawer.classList.contains("is-open")));
   backdrop.addEventListener("click", () => set(false));
-  drawer.querySelector("#drawer-close").addEventListener("click", () => { set(false); btn.focus(); });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && drawer.classList.contains("is-open")) { set(false); btn.focus(); }
-  });
+  drawer.querySelector("#drawer-close").addEventListener("click", () => { set(false); btn?.focus(); });
+  const onKey = (e) => {
+    if (e.key === "Escape" && drawer.classList.contains("is-open")) { set(false); btn?.focus(); }
+  };
+  document.addEventListener("keydown", onKey);
+  teardownDrawer = () => {
+    document.removeEventListener("keydown", onKey);
+    document.body.classList.remove("no-scroll");
+    backdrop.remove();
+    drawer.remove();
+    teardownDrawer = null;
+  };
 }
 
 function showGate(gate, msg = "") {

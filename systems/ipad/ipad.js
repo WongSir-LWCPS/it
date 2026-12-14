@@ -1,9 +1,9 @@
-import { boot, db, isEn, auth, isStaffEmail } from "../../assets/js/common.js?v=20261103a";
+import { boot, db, isEn, auth, isStaffEmail, chineseName } from "../../assets/js/common.js?v=202612141745";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   doc, setDoc, updateDoc, onSnapshot, deleteField,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { IPAD_DOC } from "./ipad-config.js?v=20261103a";
+import { IPAD_DOC } from "./ipad-config.js?v=202612141745";
 
 const $ = (sel) => document.querySelector(sel);
 const S = { user: null };
@@ -75,17 +75,11 @@ function makeStore() {
   };
 }
 
-/** 登入名稱去除英文名，例如「黃榮耀Wong Wing Yiu」→「黃榮耀」；全英文名稱則保留原文 */
-function teacherShortName(user) {
-  const name = (user?.displayName || "").trim();
-  return name.replace(/[A-Za-z][A-Za-z.'\- ]*/g, "").trim() || name;
-}
-
 function startApp(isAdmin, user) {
   window.IPAD_ENV = {
     isAdmin,
     lang: isEn ? "en" : "zh",
-    teacherName: teacherShortName(user),
+    teacherName: chineseName(user),
     email: (user?.email || "").toLowerCase(),
     openAdmin: isAdmin && new URLSearchParams(location.search).has("admin"),
     store: makeStore(),

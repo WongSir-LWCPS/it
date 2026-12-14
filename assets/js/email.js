@@ -1,5 +1,5 @@
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { APP, db } from "./common.js?v=20261103a";
+import { APP, db } from "./common.js?v=202612141745";
 
 let emailJsLoading = null;
 
@@ -12,7 +12,11 @@ function loadEmailJs() {
       window.emailjs.init({ publicKey: APP.email.emailjs.publicKey });
       resolve(window.emailjs);
     };
-    s.onerror = () => reject(new Error("未能載入 EmailJS"));
+    s.onerror = () => {
+      s.remove();
+      emailJsLoading = null;
+      reject(new Error("未能載入 EmailJS"));
+    };
     document.head.append(s);
   });
   return emailJsLoading;

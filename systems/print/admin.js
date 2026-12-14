@@ -1,13 +1,13 @@
 import {
   boot, db, esc, toast, fmtDate, fmtTimestamp,
-} from "../../assets/js/common.js?v=20261103a";
+} from "../../assets/js/common.js?v=202612141745";
 import {
   collection, doc, onSnapshot, updateDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { emailEnabled } from "../../assets/js/email.js?v=20261103a";
-import { notifyAdmins, syncNotifyList } from "../../assets/js/notify.js?v=20261103a";
-import { PSTATUS } from "./print-config.js?v=20261103a";
-import { buildPrintEmail } from "./print-email.js?v=20261103a";
+import { emailEnabled } from "../../assets/js/email.js?v=202612141745";
+import { notifyDecision, syncNotifyList } from "../../assets/js/notify.js?v=202612141745";
+import { PSTATUS } from "./print-config.js?v=202612141745";
+import { buildPrintEmail } from "./print-email.js?v=202612141745";
 
 const $ = (sel) => document.querySelector(sel);
 const applicantEmail = (r) => r.applicantEmail || r.email;
@@ -83,7 +83,7 @@ function renderPending() {
         <dt>提交時間</dt><dd>${fmtTimestamp(r.createdAt)}</dd>
         ${r.remarks ? `<dt>備註</dt><dd>${esc(r.remarks)}</dd>` : ""}
       </dl>
-      <label class="field"><span>給老師的回覆（選填，老師可在「我的申請」看到）</span>
+      <label class="field"><span>給老師的回覆（選填，會隨電郵通知老師，並顯示於「我的申請」）</span>
         <textarea rows="2" maxlength="300">${esc(drafts[r.id] || "")}</textarea>
       </label>
       <div class="actions">
@@ -108,7 +108,7 @@ async function decide(id, status, note, btns) {
     return;
   }
   const done = status === "approved" ? "已標示為已增加限額" : "已設為不批准";
-  const result = await notifyAdmins("print", buildPrintEmail(r, status, note, S.user.email));
+  const result = await notifyDecision("print", [r.applicantEmail, r.email], buildPrintEmail(r, status, note, S.user.email));
   if (result.startsWith("已通知")) await updateDoc(doc(db, "print_requests", id), { notifiedAt: serverTimestamp() });
   toast(`${done}（${result}）`, "success");
 }

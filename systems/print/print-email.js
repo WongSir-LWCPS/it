@@ -1,8 +1,8 @@
-import { fmtDate } from "../../assets/js/common.js?v=20261103a";
-import { adminMail } from "../../assets/js/notify.js?v=20261103a";
-import { PRINT } from "./print-config.js?v=20261103a";
+import { fmtDate } from "../../assets/js/common.js?v=202612141745";
+import { adminMail } from "../../assets/js/notify.js?v=202612141745";
+import { PRINT } from "./print-config.js?v=202612141745";
 
-/** 寄給管理員的彩色列印限額通知；kind：new、approved、rejected */
+/** 彩色列印限額通知（新申請寄給管理員；審批結果寄給老師並 CC 管理員）；kind：new、approved、rejected */
 export function buildPrintEmail(r, kind, note = "", actor = "") {
   const email = r.applicantEmail || r.email;
   return adminMail({
@@ -13,6 +13,7 @@ export function buildPrintEmail(r, kind, note = "", actor = "") {
     actor,
     note,
     path: "systems/print/admin.html",
+    userPath: "systems/print/index.html#mine",
     rows: [
       ["申請人", r.applicantName],
       ["申請人電郵", email],

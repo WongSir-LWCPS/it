@@ -1,14 +1,14 @@
 import {
   boot, db, esc, toast, chineseName, fmtDate, todayId, isStaffEmail, enhanceDateInputs, timePicker,
-} from "../../assets/js/common.js?v=20261103a";
+} from "../../assets/js/common.js?v=202612141745";
 import {
   collection, doc, addDoc, updateDoc, onSnapshot, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { notifyAdmins } from "../../assets/js/notify.js?v=20261103a";
+import { notifyAdmins } from "../../assets/js/notify.js?v=202612141745";
 import {
   INFO, ISTATUS, deviceName, deviceWithPlace, findClashes, isActive, slotEnd,
-} from "./infostation-config.js?v=20261103a";
-import { buildInfoEmail, slotText } from "./infostation-email.js?v=20261103a";
+} from "./infostation-config.js?v=202612141745";
+import { buildInfoEmail, slotText } from "./infostation-email.js?v=202612141745";
 
 const $ = (sel) => document.querySelector(sel);
 const S = { user: null, all: [], dates: [], closed: [] };

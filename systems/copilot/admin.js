@@ -1,13 +1,13 @@
 import {
   boot, db, esc, toast, fmtDate, fmtTimestamp, todayId,
-} from "../../assets/js/common.js?v=20261103a";
+} from "../../assets/js/common.js?v=202612141745";
 import {
   collection, doc, onSnapshot, updateDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { emailEnabled } from "../../assets/js/email.js?v=20261103a";
-import { notifyAdmins, syncNotifyList } from "../../assets/js/notify.js?v=20261103a";
-import { CSTATUS, purposeText } from "./copilot-config.js?v=20261103a";
-import { buildCopilotEmail } from "./copilot-email.js?v=20261103a";
+import { emailEnabled } from "../../assets/js/email.js?v=202612141745";
+import { notifyDecision, syncNotifyList } from "../../assets/js/notify.js?v=202612141745";
+import { CSTATUS, purposeText } from "./copilot-config.js?v=202612141745";
+import { buildCopilotEmail } from "./copilot-email.js?v=202612141745";
 
 const $ = (sel) => document.querySelector(sel);
 const applicantEmail = (r) => r.applicantEmail || r.email;
@@ -94,7 +94,7 @@ function renderPending() {
         <dt>用途</dt><dd>${esc(purposeText(r))}</dd>
         <dt>提交時間</dt><dd>${fmtTimestamp(r.createdAt)}</dd>
       </dl>
-      <label class="field"><span>給老師的回覆（選填，老師可在「我的申請」看到）</span>
+      <label class="field"><span>給老師的回覆（選填，會隨電郵通知老師，並顯示於「我的申請」）</span>
         <textarea rows="2" maxlength="300">${esc(drafts[r.id] || "")}</textarea>
       </label>
       <div class="actions">
@@ -168,7 +168,7 @@ async function decide(id, status, note, btns) {
     return;
   }
   const done = { approved: "已批准", rejected: "已設為不批准", returned: "已標示為已收回" }[status];
-  const result = await notifyAdmins("copilot", buildCopilotEmail(r, status, note, S.user.email));
+  const result = await notifyDecision("copilot", [r.applicantEmail, r.email], buildCopilotEmail(r, status, note, S.user.email));
   if (result.startsWith("已通知")) await updateDoc(doc(db, "copilot_requests", id), { notifiedAt: serverTimestamp() });
   toast(`${done}（${result}）`, "success");
 }

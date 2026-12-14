@@ -1,17 +1,17 @@
 import {
   boot, db, esc, toast, fmtDate, fmtTimestamp, daysUntil, parseDateId, toDateId, pad, todayId,
   enhanceDateInputs, timePicker,
-} from "../../assets/js/common.js?v=20261103a";
+} from "../../assets/js/common.js?v=202612141745";
 import {
   collection, doc, onSnapshot, writeBatch, updateDoc, setDoc, getDoc, serverTimestamp, arrayUnion, arrayRemove,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { KTV, STATUS } from "./ktv-config.js?v=20261103a";
+import { KTV, STATUS } from "./ktv-config.js?v=202612141745";
 import {
   timeLabel, toMin, lockIdOf, isActive, regularIndex, findConflict, sortBookings,
-} from "./ktv-common.js?v=20261103a";
-import { notifyAdmins } from "../../assets/js/notify.js?v=20261103a";
-import { buildKtvEmail } from "./ktv-email.js?v=20261103a";
-import { emailEnabled } from "../../assets/js/email.js?v=20261103a";
+} from "./ktv-common.js?v=202612141745";
+import { notifyDecision } from "../../assets/js/notify.js?v=202612141745";
+import { buildKtvEmail } from "./ktv-email.js?v=202612141745";
+import { emailEnabled } from "../../assets/js/email.js?v=202612141745";
 
 const S = {
   user: null, regularDates: [], bookings: [], filter: "active", upcoming: false,
@@ -118,7 +118,7 @@ function renderPending() {
         ${b.remarks ? `<dt>備註</dt><dd>${esc(b.remarks)}</dd>` : ""}
         <dt>申請時間</dt><dd>${fmtTimestamp(b.createdAt)}</dd>
       </dl>
-      <label class="field"><span>給老師的回覆（選填，老師可在「我的申請」看到）</span>
+      <label class="field"><span>給老師的回覆（選填，會隨電郵通知老師，並顯示於「我的申請」）</span>
         <textarea rows="2" maxlength="300">${esc(drafts[b.id] || "")}</textarea>
       </label>
       <div class="actions">
@@ -131,7 +131,7 @@ function renderPending() {
 }
 
 async function notify(b, status, note) {
-  const result = await notifyAdmins("ktv", buildKtvEmail(b, status, note, S.user.email));
+  const result = await notifyDecision("ktv", b.teacherEmail, buildKtvEmail(b, status, note, S.user.email));
   if (result.startsWith("已通知")) await updateDoc(doc(db, "ktv_bookings", b.id), { notifiedAt: serverTimestamp() });
   return result;
 }

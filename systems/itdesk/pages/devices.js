@@ -1,6 +1,6 @@
 // IT組工作資料：裝置 IP 記錄（伺服器、網絡設備、無線基站、影音及課室設備等）
 // 資料（包括 IP、MAC、登入密碼）不會寫在程式內：由 Excel 匯入或在頁面新增，全部以主密碼加密儲存。
-import { esc, toast, loadXlsx } from "../../../assets/js/common.js?v=20261103a";
+import { esc, toast, loadXlsx, downloadCSV, todayId } from "../../../assets/js/common.js?v=202612141745";
 
 const uid = (p = "d") => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const CATS = ["伺服器", "網絡設備", "無線網絡", "影音及課室", "打印機", "其他"];
@@ -55,6 +55,7 @@ function render(box, data, api) {
           </select>
           <input id="dv-q" type="search" class="cx-search" placeholder="過濾名稱、IP、MAC、類型…" value="${esc(V.q)}" autocomplete="off">
           <button class="btn btn--small" type="button" data-dv-import>匯入 Excel</button>
+          <button class="btn btn--small" type="button" data-dv-csv>匯出 CSV</button>
           <button class="btn btn--small btn--primary" type="button" data-dv-add>＋ 新增</button>
         </div>
       </header>
@@ -68,12 +69,34 @@ function render(box, data, api) {
   box.querySelector("#dv-cat").addEventListener("change", (e) => { V.cat = e.target.value; renderView(); });
   box.querySelector("[data-dv-add]").addEventListener("click", () => openDialog(null));
   box.querySelector("[data-dv-import]").addEventListener("click", () => box.querySelector("#dv-file").click());
+  box.querySelector("[data-dv-csv]").addEventListener("click", exportCSV);
   box.querySelector("#dv-file").addEventListener("change", importExcel);
   box.querySelector("#dv-view").addEventListener("click", onViewClick);
+  box.querySelector("#dv-view").addEventListener("keydown", (e) => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr && e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDialog(tr.dataset.id); }
+  });
   box.querySelector("#dv-view").addEventListener("change", (e) => {
     if (e.target.matches("[data-dv-reveal]")) { V.reveal = e.target.checked; renderView(); }
   });
   renderView();
+}
+
+function exportCSV() {
+  const items = V.data.items || [];
+  if (!items.length) { toast("還未有裝置資料可匯出。", "error"); return; }
+  if (!confirm("匯出的 CSV 檔案沒有加密，包括所有登入密碼。請只在安全的電腦使用，用完後刪除。繼續？")) return;
+  downloadCSV(`裝置IP記錄_${todayId()}.csv`, [
+    ["名稱", "分類", "內部網路 IP", "VLAN4 IP", "MAC", "S/N", "Login", "Password", "設備類型", "備註"],
+    ...items.map((x) => {
+      const acc = (x.accounts || []).filter((a) => a.login || a.password);
+      return [
+        x.name || "", x.category || "", x.ip || "", x.vlan || "", x.mac || "", x.sn || "",
+        acc.map((a) => a.login || "").join("\n"), acc.map((a) => a.password || "").join("\n"),
+        x.type || "", x.note || "",
+      ];
+    }),
+  ]);
 }
 
 const matches = (x, q) => !q || [x.name, x.category, x.ip, x.vlan, x.mac, x.sn, x.type, x.note, ...(x.accounts || []).map((a) => a.login)]

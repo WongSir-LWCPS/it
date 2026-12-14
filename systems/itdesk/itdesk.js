@@ -1,11 +1,11 @@
-import { boot, db, esc, toast } from "../../assets/js/common.js?v=20261103a";
+import { boot, db, esc, toast, todayId } from "../../assets/js/common.js?v=202612141745";
 import {
   collection, doc, onSnapshot, getDoc, setDoc, deleteDoc, writeBatch, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { newKeyMeta, unlock, encryptJSON, decryptJSON } from "./itdesk-crypto.js?v=20261103a";
-import { contactsPage } from "./pages/contacts.js?v=20261103a";
-import { printersPage } from "./pages/printers.js?v=20261103a";
-import { devicesPage } from "./pages/devices.js?v=20261103a";
+import { newKeyMeta, unlock, encryptJSON, decryptJSON } from "./itdesk-crypto.js?v=202612141745";
+import { contactsPage } from "./pages/contacts.js?v=202612141745";
+import { printersPage } from "./pages/printers.js?v=202612141745";
+import { devicesPage } from "./pages/devices.js?v=202612141745";
 
 /*
  * IT組工作資料：每個頁面各有自己的版面及資料（例如外判商聯絡人、器材 IP）。
@@ -128,6 +128,9 @@ function setupForms() {
 
   $("#lock-btn").addEventListener("click", () => lock());
 
+  $("#desk-backup").addEventListener("click", backupAll);
+  $("#desk-restore").addEventListener("click", () => $("#desk-restore-file").click());
+  $("#desk-restore-file").addEventListener("change", restoreBackup);
   $("#pw-change").addEventListener("click", () => { $("#pw-form").reset(); $("#pw-warn").hidden = true; $("#pw-dialog").showModal(); });
   $("#pw-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -161,6 +164,60 @@ function setupForms() {
   });
 
   document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) d.close(); }));
+}
+
+/* ---------- 整站備份／還原（JSON） ---------- */
+function backupAll() {
+  if (!S.key) return;
+  const entries = Object.entries(S.pages);
+  if (!entries.length) { toast("目前沒有可備份的資料。", "error"); return; }
+  if (!confirm("下載的備份檔沒有加密，包括所有密碼及聯絡人資料。請妥善保存於安全位置，用完後刪除多餘副本。繼續？")) return;
+  const payload = {
+    format: "lwcps-itdesk-backup",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    pages: Object.fromEntries(entries.map(([id, rec]) => [id, rec.data])),
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `IT組工作資料_備份_${todayId()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`已下載備份（共 ${entries.length} 份資料）。`, "success");
+}
+
+async function restoreBackup(e) {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || !S.key) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (parsed?.format !== "lwcps-itdesk-backup" || !parsed.pages || typeof parsed.pages !== "object" || Array.isArray(parsed.pages)) {
+      throw new Error("備份檔案格式不正確。");
+    }
+    const entries = Object.entries(parsed.pages).filter(([id, data]) => id && !id.includes("/") && data && typeof data === "object");
+    if (!entries.length) throw new Error("備份檔案內沒有資料。");
+    if (!confirm(`以備份檔內的 ${entries.length} 份資料還原，並以目前主密碼重新加密儲存？現有相同分頁的內容會被取代。`)) return;
+    S.changing = true;
+    try {
+      for (let i = 0; i < entries.length; i += 400) {
+        const b = writeBatch(db);
+        for (const [id, data] of entries.slice(i, i + 400)) {
+          b.set(doc(PAGES_COLL(), id), { box: await encryptJSON(S.key, data), updatedAt: serverTimestamp(), updatedBy: S.user.email });
+          S.pages[id] = { ...(S.pages[id] || {}), data };
+        }
+        await b.commit();
+      }
+    } finally {
+      S.changing = false;
+    }
+    renderPage();
+    toast(`已還原 ${entries.length} 份資料。`, "success");
+  } catch (err) {
+    console.error(err);
+    toast("未能還原備份：" + err.message, "error");
+  }
 }
 
 /* ---------- 讀取及解密頁面 ---------- */

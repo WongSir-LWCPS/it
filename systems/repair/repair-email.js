@@ -1,5 +1,5 @@
-import { fmtDate } from "../../assets/js/common.js?v=20261103a";
-import { adminMail } from "../../assets/js/notify.js?v=20261103a";
+import { fmtDate } from "../../assets/js/common.js?v=202612141745";
+import { adminMail } from "../../assets/js/notify.js?v=202612141745";
 
 /** 新報告通知 IT組（完成維修不寄電郵） */
 export function buildRepairEmail(r) {

@@ -1,6 +1,6 @@
-import { fmtDate, isEn } from "../../assets/js/common.js?v=20261103a";
-import { adminMail } from "../../assets/js/notify.js?v=20261103a";
-import { INFO, deviceWithPlace } from "./infostation-config.js?v=20261103a";
+import { fmtDate, isEn } from "../../assets/js/common.js?v=202612141745";
+import { adminMail } from "../../assets/js/notify.js?v=202612141745";
+import { INFO, deviceWithPlace } from "./infostation-config.js?v=202612141745";
 
 export function slotText(s) {
   return s.startDate === s.endDate
@@ -8,7 +8,7 @@ export function slotText(s) {
     : `${fmtDate(s.startDate)} ${s.startTime} ${isEn ? "–" : "至"} ${fmtDate(s.endDate)} ${s.endTime}`;
 }
 
-/** 寄給管理員的通知；kind：new、approved、rejected、cancelled */
+/** 樂天資訊站通知（新申請寄給管理員；審批／取消結果寄給老師並 CC 管理員）；kind：new、approved、rejected、cancelled */
 export function buildInfoEmail(r, kind, note = "", actor = "") {
   const email = r.applicantEmail || r.email;
   return adminMail({
@@ -19,6 +19,7 @@ export function buildInfoEmail(r, kind, note = "", actor = "") {
     actor,
     note,
     path: "systems/infostation/admin.html",
+    userPath: "systems/infostation/index.html#mine",
     rows: [
       ["申請人", `${r.applicantName}（${email}）`],
       ["活動名稱", r.activity],

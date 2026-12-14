@@ -26,8 +26,7 @@ export const APP = {
   blockedMessage: "學生帳戶不能使用此平台，請改用教職員帳戶登入。",
 
   // GitHub Pages 網址（結尾要有 /），會放入通知電郵的連結。
-  // 例如 "https://your-account.github.io/it-platform/"
-  siteUrl: "",
+  siteUrl: "https://wongsir-lwcps.github.io/it/",
 
   // 3. 電郵通知
   email: {

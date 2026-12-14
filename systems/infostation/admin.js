@@ -1,15 +1,15 @@
 import {
   boot, db, esc, toast, fmtTimestamp, todayId, daysUntil, pad,
-} from "../../assets/js/common.js?v=20261103a";
+} from "../../assets/js/common.js?v=202612141745";
 import {
   collection, doc, onSnapshot, updateDoc, setDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { emailEnabled } from "../../assets/js/email.js?v=20261103a";
-import { notifyAdmins, syncNotifyList } from "../../assets/js/notify.js?v=20261103a";
+import { emailEnabled } from "../../assets/js/email.js?v=202612141745";
+import { notifyDecision, syncNotifyList } from "../../assets/js/notify.js?v=202612141745";
 import {
   INFO, ISTATUS, deviceWithPlace, findClashes, isActive, deviceName, slotStart, slotEnd,
-} from "./infostation-config.js?v=20261103a";
-import { buildInfoEmail, slotText } from "./infostation-email.js?v=20261103a";
+} from "./infostation-config.js?v=202612141745";
+import { buildInfoEmail, slotText } from "./infostation-email.js?v=202612141745";
 
 const $ = (sel) => document.querySelector(sel);
 const S = { user: null, list: [], filter: "active", upcoming: true };
@@ -104,7 +104,7 @@ function renderPending() {
         <dt>顯示資料</dt><dd class="pre" data-no-translate>${esc(r.content)}</dd>
         <dt>提交時間</dt><dd>${fmtTimestamp(r.createdAt)}</dd>
       </dl>
-      <label class="field"><span>給老師的回覆（選填，老師可在「我的申請」看到）</span>
+      <label class="field"><span>給老師的回覆（選填，會隨電郵通知老師，並顯示於「我的申請」）</span>
         <textarea rows="2" maxlength="300">${esc(drafts[r.id] || "")}</textarea>
       </label>
       <div class="actions">
@@ -158,7 +158,8 @@ async function decide(id, status, note, btns) {
     return;
   }
   const done = { approved: "已批准", rejected: "已設為不批准", cancelled: "已取消預約" }[status];
-  const result = await notifyAdmins("infostation", buildInfoEmail(r, status, note, S.user.email));
+  const result = await notifyDecision("infostation", [r.applicantEmail, r.email], buildInfoEmail(r, status, note, S.user.email));
+  if (result.startsWith("已通知")) await updateDoc(doc(db, "infostation_bookings", id), { notifiedAt: serverTimestamp() });
   toast(`${done}（${result}）`, "success");
 }
 

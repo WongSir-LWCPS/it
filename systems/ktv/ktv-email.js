@@ -1,8 +1,8 @@
-import { fmtDate } from "../../assets/js/common.js?v=20261103a";
-import { adminMail } from "../../assets/js/notify.js?v=20261103a";
-import { timeLabel } from "./ktv-common.js?v=20261103a";
+import { fmtDate } from "../../assets/js/common.js?v=202612141745";
+import { adminMail } from "../../assets/js/notify.js?v=202612141745";
+import { timeLabel } from "./ktv-common.js?v=202612141745";
 
-/** 寄給管理員的樂Kids TV 通知；kind：new、approved、rejected、cancelled、updated */
+/** 樂Kids TV 通知（新申請寄給管理員；審批／更改結果寄給老師並 CC 管理員）；kind：new、approved、rejected、cancelled、updated */
 export function buildKtvEmail(b, kind, note = "", actor = "") {
   return adminMail({
     tag: "樂Kids TV",
@@ -12,6 +12,7 @@ export function buildKtvEmail(b, kind, note = "", actor = "") {
     actor,
     note,
     path: "systems/ktv/admin.html",
+    userPath: "systems/ktv/index.html#mine",
     rows: [
       ["播放日期", fmtDate(b.date)],
       ["時間", timeLabel(b) + (b.kind === "custom" ? "（其他時段）" : "")],
